@@ -20,7 +20,14 @@
         </p>
       </header>
       <main class="flex-1 px-4 pb-12">
+        <div id="favorites-section"></div>
         <div id="crypto-dashboard"></div>
+        <div class="w-full max-w-6xl mx-auto mt-8 grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div id="page-views-section"></div>
+          <div id="feature-flags-section"></div>
+          <div id="exports-section"></div>
+          <div id="env-debug-section"></div>
+        </div>
       </main>
       <footer class="border-t border-gray-200 dark:border-gray-700 bg-white/60 dark:bg-gray-900/60 backdrop-blur">
         <div class="max-w-6xl mx-auto px-4 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm text-gray-500 dark:text-gray-400">
@@ -29,6 +36,7 @@
         </div>
       </footer>
     </div>
+    <div id="healthcheck-toolbar"></div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

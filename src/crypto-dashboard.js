@@ -1,3 +1,11 @@
+import {
+  subscribe as subscribeFavorites,
+  loadFavorites,
+  addFavorite,
+  removeFavorite,
+  isFavorite,
+} from './lib/favorites-store.js'
+
 const CURRENCY_SYMBOLS = { usd: '$', eur: '€', gbp: '£' }
 const CURRENCIES = ['usd', 'eur', 'gbp']
 const INTERVALS = [
@@ -152,6 +160,7 @@ function renderTableHeader(state) {
     </th>`
 
   return `<tr class="bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 text-left">
+      <th class="px-4 py-3 font-medium w-10"></th>
       ${sortable('market_cap_rank', '# Rank')}
       <th class="px-4 py-3 font-medium">Coin</th>
       ${sortable('current_price', 'Price', 'right')}
@@ -161,6 +170,26 @@ function renderTableHeader(state) {
       <th class="px-4 py-3 font-medium text-center whitespace-nowrap">24h Range</th>
       <th class="px-4 py-3 font-medium text-center whitespace-nowrap">7d Chart</th>
     </tr>`
+}
+
+function renderFavoriteCell(coin, pending) {
+  const fav = isFavorite(coin.id)
+  const colorClass = fav
+    ? 'text-yellow-500 hover:text-yellow-600'
+    : 'text-gray-300 hover:text-yellow-500 dark:text-gray-600 dark:hover:text-yellow-500'
+  const disabled = pending ? 'disabled' : ''
+  const label = fav
+    ? `Remove ${coin.name} from favorites`
+    : `Add ${coin.name} to favorites`
+  return `<td class="px-4 py-3">
+      <button data-toggle-favorite="${escapeHtml(coin.id)}" ${disabled}
+        class="p-1 rounded transition-colors ${colorClass}"
+        aria-label="${escapeHtml(label)}">
+        <svg class="w-5 h-5" fill="${fav ? 'currentColor' : 'none'}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+        </svg>
+      </button>
+    </td>`
 }
 
 function renderRow(coin, state) {
@@ -175,6 +204,7 @@ function renderRow(coin, state) {
       ? 'bg-indigo-50 dark:bg-indigo-900/20'
       : 'hover:bg-gray-50 dark:hover:bg-gray-800/50'
   }">
+      ${renderFavoriteCell(coin, state.favoritePending)}
       <td class="px-4 py-3 text-gray-500 dark:text-gray-400 font-mono">${coin.market_cap_rank}</td>
       <td class="px-4 py-3">
         <div class="flex items-center gap-2">
@@ -196,7 +226,7 @@ function renderSkeletonRows() {
   return Array.from({ length: 10 })
     .map(
       () => `<tr class="border-t border-gray-100 dark:border-gray-800 animate-pulse">
-        <td class="px-4 py-4" colspan="8">
+        <td class="px-4 py-4" colspan="9">
           <div class="h-4 bg-gray-200 dark:bg-gray-700 rounded w-full"></div>
         </td>
       </tr>`
@@ -370,12 +400,14 @@ export function initCryptoDashboard(root) {
     isFetching: false,
     dataUpdatedAt: 0,
     toasts: [],
+    favoritePending: false,
   }
 
   let toastCounter = 0
   let countdownTimer = null
   let autoRefreshTimer = null
   let currentFetchId = 0
+  subscribeFavorites(() => render())
 
   function render() {
     renderAll(root, state)
@@ -456,7 +488,40 @@ export function initCryptoDashboard(root) {
     state.countdown = 0
   }
 
-  root.addEventListener('click', (e) => {
+  root.addEventListener('click', async (e) => {
+    const favBtn = e.target.closest('[data-toggle-favorite]')
+    if (favBtn) {
+      e.stopPropagation()
+      if (state.favoritePending) return
+      const coinId = favBtn.dataset.toggleFavorite
+      const coin = state.coins.find((c) => c.id === coinId)
+      if (!coin) return
+      state.favoritePending = true
+      render()
+      try {
+        if (isFavorite(coinId)) {
+          await removeFavorite(coinId)
+        } else {
+          await addFavorite({
+            coin_id: coin.id,
+            coin_name: coin.name,
+            coin_symbol: coin.symbol,
+            coin_image: coin.image,
+          })
+        }
+      } catch (err) {
+        addToast({
+          label: 'Favorites Error',
+          code: err instanceof Error ? err.name : 'UNKNOWN',
+          detail: err instanceof Error ? err.message : 'Failed to update favorites.',
+        })
+      } finally {
+        state.favoritePending = false
+        render()
+      }
+      return
+    }
+
     const target = e.target.closest('[data-currency], [data-interval], [data-action], [data-sort], [data-coin], [data-dismiss]')
     if (!target) return
 
@@ -520,4 +585,5 @@ export function initCryptoDashboard(root) {
 
   render()
   load()
+  loadFavorites()
 }

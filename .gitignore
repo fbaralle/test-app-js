@@ -23,3 +23,8 @@ dist-ssr
 logs
 *.log
 npm-debug.log*
+
+# Cloudflare
+.wrangler
+.dev.vars
+worker-configuration.d.ts

@@ -5,13 +5,18 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:cf": "vite build && wrangler dev",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite build && wrangler dev",
+    "db:setup": "wrangler d1 migrations apply DB --local",
+    "cf:types": "wrangler types"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260416.2",
     "autoprefixer": "^10.4.21",
     "postcss": "^8.5.4",
     "tailwindcss": "^3.4.17",
-    "vite": "^6.3.5"
+    "vite": "^6.3.5",
+    "wrangler": "^4.83.0"
   }
 }
